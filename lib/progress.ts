@@ -35,6 +35,12 @@ export function getSyncCode(): string | null {
   return localStorage.getItem(SYNC_CODE_KEY)
 }
 
+export function getSyncName(): string {
+  const code = getSyncCode()
+  if (!code) return ""
+  return code.split(":")[0] ?? ""
+}
+
 export function setSyncCode(code: string): void {
   if (typeof window === "undefined") return
   localStorage.setItem(SYNC_CODE_KEY, code)
