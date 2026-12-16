@@ -2,8 +2,6 @@ import { createHash } from "node:crypto"
 import { Redis } from "@upstash/redis"
 import type { Progress } from "@/lib/types"
 
-export const dynamic = "force-dynamic"
-
 type Stored = { updatedAt: number; progress: Progress }
 
 function getRedis() {
