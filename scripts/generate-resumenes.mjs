@@ -20,7 +20,7 @@ let result = []
 if (fs.existsSync(OUT_PATH)) {
   try { result = JSON.parse(fs.readFileSync(OUT_PATH, 'utf8')) } catch {}
 }
-const done = new Set(result.filter(n => n.resumen).map(n => n.slug))
+const done = new Set(result.filter(n => n.resumen && n.mnemonico).map(n => n.slug))
 console.log(`Already done: ${done.size}/${raw.length} normas`)
 
 // Start from existing, fill in missing
@@ -42,7 +42,7 @@ ${norma.texto.slice(0, 8000)}`
 
   const response = await client.messages.create({
     model: 'claude-sonnet-4-6',
-    max_tokens: 1000,
+    max_tokens: 2000,
     messages: [{ role: 'user', content: prompt }],
   })
 

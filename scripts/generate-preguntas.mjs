@@ -41,7 +41,7 @@ ${articles.map(a => `Artículo ${a.num}. ${a.texto}`).join('\n\n')}`
 
   const response = await client.messages.create({
     model: 'claude-sonnet-4-6',
-    max_tokens: 4000,
+    max_tokens: 6000,
     messages: [{ role: 'user', content: prompt }],
   })
 
@@ -51,7 +51,7 @@ ${articles.map(a => `Artículo ${a.num}. ${a.texto}`).join('\n\n')}`
   return JSON.parse(jsonMatch[0])
 }
 
-const BATCH_SIZE = 5
+const BATCH_SIZE = 1
 let saved = 0
 
 for (let i = 0; i < raw.length; i += BATCH_SIZE) {
