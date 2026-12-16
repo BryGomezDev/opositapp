@@ -109,3 +109,7 @@ export function saveProgress(p: Progress): void {
 export function updateProgress(updater: (p: Progress) => Progress): void {
   saveProgress(updater(getProgress()))
 }
+
+export function resetProgress(): void {
+  saveProgress(structuredClone(DEFAULT))
+}

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
   getSyncCode, getSyncName, setSyncCode, clearSyncCode,
-  getProgress, getUpdatedAt,
+  getProgress, getUpdatedAt, resetProgress,
 } from "@/lib/progress"
 
 export default function SincronizarPage() {
@@ -15,6 +15,7 @@ export default function SincronizarPage() {
   const [pin, setPin] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [linking, setLinking] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
 
   useEffect(() => {
     const code = getSyncCode()
@@ -67,6 +68,21 @@ export default function SincronizarPage() {
     clearSyncCode()
     setLinked(false)
     setDisplayName("")
+  }
+
+  async function handleReset() {
+    resetProgress()
+    setLastSync(0)
+    setConfirmReset(false)
+    // Si hay código vinculado, sube el progreso vacío al servidor
+    const code = getSyncCode()
+    if (code) {
+      await fetch("/api/progress", {
+        method: "PUT",
+        headers: { "x-sync-code": code, "content-type": "application/json" },
+        body: JSON.stringify({ updatedAt: Date.now(), progress: { constitucion: { respondidas: {}, falladas: [] }, temario: { estudiadas: [] }, simulacros: { resultados: {} } } }),
+      }).catch(() => {})
+    }
   }
 
   return (
@@ -153,6 +169,43 @@ export default function SincronizarPage() {
             </div>
           </>
         )}
+      </section>
+
+      {/* Borrar progreso */}
+      <section className="max-w-[480px] flex flex-col gap-3">
+        <h2 className="text-[13px] font-semibold uppercase tracking-[.08em] text-ink-faint">Zona de peligro</h2>
+        <div className="bg-surface border border-line rounded-2xl p-6 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-[15px] font-medium text-ink">Borrar todo el progreso</span>
+            <span className="text-[14px] text-ink-soft">Elimina preguntas respondidas, normas estudiadas y resultados de simulacros. No se puede deshacer.</span>
+          </div>
+          {confirmReset ? (
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[14px] font-medium text-error">¿Seguro? Esta acción borrará todo tu progreso{linked ? " en este dispositivo y en la nube" : ""}.</p>
+              <div className="flex gap-2.5">
+                <button
+                  onClick={handleReset}
+                  className="h-10 px-5 bg-error text-white rounded-xl font-semibold text-[14px] hover:opacity-90 transition-opacity"
+                >
+                  Sí, borrar todo
+                </button>
+                <button
+                  onClick={() => setConfirmReset(false)}
+                  className="h-10 px-5 border border-line-strong rounded-xl text-[14px] font-medium text-ink hover:border-line transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmReset(true)}
+              className="self-start h-10 px-5 border border-error/40 text-error rounded-xl text-[14px] font-medium hover:bg-error-soft transition-colors"
+            >
+              Borrar progreso
+            </button>
+          )}
+        </div>
       </section>
     </main>
   )
