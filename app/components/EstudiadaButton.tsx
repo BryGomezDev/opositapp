@@ -23,13 +23,15 @@ export default function EstudiadaButton({ slug }: { slug: string }) {
   }
 
   return (
-    <button onClick={toggle}
-      className={`min-h-11 px-[18px] rounded-[10px] text-[15px] font-semibold transition-colors ${
-        estudiada
-          ? "border border-line-strong bg-surface text-ink hover:border-line"
-          : "bg-temario text-white hover:opacity-90"
-      }`}>
-      {estudiada ? "✓ Estudiada — desmarcar" : "✓ Marcar como estudiada"}
+    <button
+      onClick={toggle}
+      aria-pressed={estudiada}
+      title={estudiada ? "Desmarcar" : "Marcar como estudiada"}
+      className={`min-h-11 px-[18px] rounded-[10px] text-[15px] font-semibold text-white transition-colors hover:opacity-90 ${
+        estudiada ? "bg-temario" : "bg-[#B4233C]"
+      }`}
+    >
+      {estudiada ? "✓ Listo" : "Pendiente"}
     </button>
   )
 }
