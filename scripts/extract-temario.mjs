@@ -42,20 +42,42 @@ assert(bodyStart > 0, 'Could not find body start (§ 2\\n)')
 
 const bodyText = text.slice(bodyStart)
 
-// Regex: § N\n then title (possibly multiline until non-dotted line) then content
-// Title ends at the first line that doesn't look like a TOC continuation
-// In practice: §N\n then first line is the title (single line), then content
-// ponytail: title is first line after § N\n; content = rest until next section
-const sectionRegex = /§\s+(\d+)\n([^\n]+)\n([\s\S]*?)(?=§\s+\d+\n|$)/g
+// Regex: § N\n then block until next section
+// ponytail: single block capture; extractTitle() handles multi-line titles (up to 3 lines, <150 chars each)
+const sectionRegex = /§\s+(\d+)\n([\s\S]*?)(?=§\s+\d+\n|$)/g
+
+function extractTitle(block) {
+  const lines = block.split('\n').map(l => l.trim()).filter(Boolean)
+  const titleLines = []
+  for (const line of lines) {
+    if (line.length > 150) break  // body text starts
+    if (titleLines.length >= 3) break  // max 3 title lines
+    titleLines.push(line)
+  }
+  return titleLines.join(' ')
+}
+
+function extractBody(block, titulo) {
+  // Drop the lines that became the title
+  const lines = block.split('\n')
+  let charsLeft = titulo.length
+  let i = 0
+  while (i < lines.length && charsLeft > 0) {
+    charsLeft -= lines[i].trim().length
+    i++
+  }
+  return lines.slice(i).join('\n')
+}
 
 const normas = []
 
 for (const match of bodyText.matchAll(sectionRegex)) {
   const seccion = parseInt(match[1])
-  const titulo = match[2].trim()
-  const texto = trimPageMarkers(match[3])
+  const block = match[2]
+  const titulo = extractTitle(block)
+  const texto = trimPageMarkers(extractBody(block, titulo))
   normas.push({
-    slug: slugify(titulo),
+    slug: `${seccion}-${slugify(titulo).slice(0, 55)}`,
     seccion,
     titulo,
     texto: texto.slice(0, 15000), // cap at 15k chars — enough for Claude summary
