@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "extract": "node scripts/extract-constitucion.mjs && node scripts/extract-temario.mjs && node scripts/extract-cuestionarios.mjs",
+    "generate": "node scripts/generate-preguntas.mjs && node scripts/generate-resumenes.mjs",
+    "data": "npm run extract && npm run generate"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
