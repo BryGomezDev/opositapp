@@ -44,6 +44,7 @@ export default function SincronizarPage() {
   }
 
   function handleDesvincular() {
+    resetProgress()
     clearSyncCode()
     location.reload()
   }
