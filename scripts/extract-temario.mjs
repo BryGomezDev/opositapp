@@ -46,27 +46,37 @@ const bodyText = text.slice(bodyStart)
 // ponytail: single block capture; extractTitle() handles multi-line titles (up to 3 lines, <150 chars each)
 const sectionRegex = /§\s+(\d+)\n([\s\S]*?)(?=§\s+\d+\n|$)/g
 
+// BOE section header after title: issuing authority then «BOE» núm. reference
+const AUTHORITY_RE = /^(Jefatura del Estado|Cortes Generales|Ministerio|Presidencia del Consejo|Consejo de Estado)/
+
 function extractTitle(block) {
   const lines = block.split('\n').map(l => l.trim()).filter(Boolean)
   const titleLines = []
   for (const line of lines) {
-    if (line.length > 150) break  // body text starts
-    if (titleLines.length >= 3) break  // max 3 title lines
+    if (line.length > 150) break           // body text
+    if (line.startsWith('«')) break        // «BOE» núm. ...
+    if (AUTHORITY_RE.test(line)) break     // issuing authority line
+    if (line.startsWith('Referencia:')) break
     titleLines.push(line)
   }
-  return titleLines.join(' ')
+  return titleLines.join(' ').trim()
 }
 
-function extractBody(block, titulo) {
-  // Drop the lines that became the title
-  const lines = block.split('\n')
-  let charsLeft = titulo.length
-  let i = 0
-  while (i < lines.length && charsLeft > 0) {
-    charsLeft -= lines[i].trim().length
-    i++
+function extractBody(block) {
+  // "Referencia: BOE-A-..." always precedes body text in BOE sections
+  const refIdx = block.indexOf('\nReferencia:')
+  if (refIdx >= 0) {
+    const lineEnd = block.indexOf('\n', refIdx + 1)
+    return lineEnd >= 0 ? block.slice(lineEnd + 1) : ''
   }
-  return lines.slice(i).join('\n')
+  // Fallback: skip first 4 non-blank header lines (title, authority, BOE ref, blank)
+  const lines = block.split('\n')
+  let nonBlank = 0
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim()) nonBlank++
+    if (nonBlank >= 4) return lines.slice(i + 1).join('\n')
+  }
+  return ''
 }
 
 const normas = []
@@ -75,7 +85,7 @@ for (const match of bodyText.matchAll(sectionRegex)) {
   const seccion = parseInt(match[1])
   const block = match[2]
   const titulo = extractTitle(block)
-  const texto = trimPageMarkers(extractBody(block, titulo))
+  const texto = trimPageMarkers(extractBody(block))
   normas.push({
     slug: `${seccion}-${slugify(titulo).slice(0, 55)}`,
     seccion,
