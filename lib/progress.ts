@@ -12,12 +12,22 @@ const DEFAULT: Progress = {
   simulacros: { resultados: {} },
 }
 
+// Claves namespaciadas por usuario: cada persona tiene su propio slot
+function progressKey() {
+  const code = typeof window !== "undefined" ? localStorage.getItem(SYNC_CODE_KEY) : null
+  return code ? `${KEY}:${code}` : KEY
+}
+function updatedAtKey() {
+  const code = typeof window !== "undefined" ? localStorage.getItem(SYNC_CODE_KEY) : null
+  return code ? `${UPDATED_AT_KEY}:${code}` : UPDATED_AT_KEY
+}
+
 // ── localStorage helpers ──────────────────────────────────────────────────────
 
 export function getProgress(): Progress {
   if (typeof window === "undefined") return structuredClone(DEFAULT)
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(progressKey())
     if (!raw) return structuredClone(DEFAULT)
     return { ...structuredClone(DEFAULT), ...JSON.parse(raw) }
   } catch {
@@ -27,7 +37,14 @@ export function getProgress(): Progress {
 
 export function getUpdatedAt(): number {
   if (typeof window === "undefined") return 0
-  return Number(localStorage.getItem(UPDATED_AT_KEY) ?? 0)
+  return Number(localStorage.getItem(updatedAtKey()) ?? 0)
+}
+
+// Escribe en local sin disparar sync (usado por SyncInit y el handler 409)
+export function writeLocalProgress(p: Progress, updatedAt: number): void {
+  if (typeof window === "undefined") return
+  localStorage.setItem(progressKey(), JSON.stringify(p))
+  localStorage.setItem(updatedAtKey(), String(updatedAt))
 }
 
 export function getSyncCode(): string | null {
@@ -66,8 +83,7 @@ async function doPut(code: string, p: Progress, updatedAt: number, keepalive = f
     })
     if (res.status === 409) {
       const data = await res.json()
-      localStorage.setItem(KEY, JSON.stringify(data.progress))
-      localStorage.setItem(UPDATED_AT_KEY, String(data.updatedAt))
+      writeLocalProgress(data.progress, data.updatedAt)
       location.reload()
     }
   } catch {
@@ -85,7 +101,6 @@ function schedulePut(code: string, p: Progress, updatedAt: number) {
   }, 2000)
 }
 
-// Flush on page hide (uses keepalive so the request survives navigation)
 if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden" || !pendingSync) return
@@ -95,13 +110,12 @@ if (typeof window !== "undefined") {
   })
 }
 
-// ── Public API (same sync surface as before) ──────────────────────────────────
+// ── Public API ────────────────────────────────────────────────────────────────
 
 export function saveProgress(p: Progress): void {
   if (typeof window === "undefined") return
   const updatedAt = Date.now()
-  localStorage.setItem(KEY, JSON.stringify(p))
-  localStorage.setItem(UPDATED_AT_KEY, String(updatedAt))
+  writeLocalProgress(p, updatedAt)
   const code = getSyncCode()
   if (code) schedulePut(code, p, updatedAt)
 }

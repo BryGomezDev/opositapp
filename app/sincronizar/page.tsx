@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
   getSyncCode, getSyncName, setSyncCode, clearSyncCode,
-  getProgress, getUpdatedAt, resetProgress,
+  getUpdatedAt, resetProgress,
 } from "@/lib/progress"
 
 export default function SincronizarPage() {
@@ -32,33 +32,12 @@ export default function SincronizarPage() {
     setError(null)
     setLinking(true)
     try {
+      // Solo valida que el código existe; SyncInit se encarga de la dirección del sync al recargar
       const res = await fetch("/api/progress", { headers: { "x-sync-code": combined } })
       if (res.status === 401) { setError("Nombre o código incorrecto"); return }
       if (!res.ok) { setError("Error de red, inténtalo de nuevo"); return }
-
-      const data: { updatedAt: number; progress: unknown } | null = await res.json()
-      const localUpdatedAt = getUpdatedAt()
-
       setSyncCode(combined)
-      setLinked(true)
-      setDisplayName(trimmedName)
-      setName("")
-      setPin("")
-
-      if (!data || localUpdatedAt >= (data?.updatedAt ?? 0)) {
-        const p = getProgress()
-        const now = localUpdatedAt || Date.now()
-        await fetch("/api/progress", {
-          method: "PUT",
-          headers: { "x-sync-code": combined, "content-type": "application/json" },
-          body: JSON.stringify({ updatedAt: now, progress: p }),
-        })
-        setLastSync(now)
-      } else {
-        localStorage.setItem("oposicion-progress", JSON.stringify(data.progress))
-        localStorage.setItem("oposicion-progress-updatedAt", String(data.updatedAt))
-        location.reload()
-      }
+      location.reload()
     } finally {
       setLinking(false)
     }
@@ -66,15 +45,13 @@ export default function SincronizarPage() {
 
   function handleDesvincular() {
     clearSyncCode()
-    setLinked(false)
-    setDisplayName("")
+    location.reload()
   }
 
   async function handleReset() {
     resetProgress()
     setLastSync(0)
     setConfirmReset(false)
-    // Si hay código vinculado, sube el progreso vacío al servidor
     const code = getSyncCode()
     if (code) {
       await fetch("/api/progress", {
