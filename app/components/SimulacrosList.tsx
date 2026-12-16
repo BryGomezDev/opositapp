@@ -14,19 +14,35 @@ export default function SimulacrosList({ cuestionarios }: { cuestionarios: Cuest
       {cuestionarios.map(c => {
         const r = resultados[c.id]
         const nota = r ? Math.round((r.aciertos / r.total) * 10 * 10) / 10 : null
+        const enBlanco = r ? r.total - r.aciertos - (r.total - r.aciertos) : 0
         return (
-          <Link key={c.id} href={`/simulacros/${c.id}`}
-            className="flex items-center justify-between p-4 rounded-xl border border-gray-200 hover:border-gray-400 bg-white transition-colors">
-            <div>
-              <div className="font-medium">{c.convocatoria} — Modelo {c.modelo}</div>
-              <div className="text-sm text-gray-400">{c.fecha} · {c.preguntas.length} preguntas</div>
+          <div key={c.id}
+            className="flex items-center justify-between gap-4 p-5 bg-surface border border-line rounded-2xl">
+            <div className="min-w-0">
+              <div className="font-semibold text-ink truncate">{c.convocatoria} — Modelo {c.modelo}</div>
+              <div className="text-sm text-ink-soft mt-0.5">{c.fecha} · {c.preguntas.length} preguntas</div>
+              {r && (
+                <div className="text-xs text-ink-faint mt-1">
+                  {r.aciertos} aciertos · {r.total - r.aciertos} fallos
+                </div>
+              )}
             </div>
-            {nota !== null && (
-              <div className={`text-lg font-bold ${nota >= 5 ? "text-green-600" : "text-red-500"}`}>
-                {nota}/10
-              </div>
-            )}
-          </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              {nota !== null && (
+                <div className="text-right">
+                  <div className="text-2xl font-semibold text-simulacro">{nota}/10</div>
+                </div>
+              )}
+              <Link href={`/simulacros/${c.id}`}
+                className={`px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-opacity hover:opacity-90 ${
+                  nota !== null
+                    ? "bg-surface border border-line-strong text-ink"
+                    : "bg-simulacro text-white"
+                }`}>
+                {nota !== null ? "Repetir" : "Empezar"}
+              </Link>
+            </div>
+          </div>
         )
       })}
     </div>

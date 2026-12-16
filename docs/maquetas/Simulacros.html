@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Simulacros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#57534E;text-decoration:none}a:hover{color:#2F5D8A}
+</style>
+</helmet>
+<div style="min-height:1060px;background:#F7F4EE;font-family:Inter,system-ui,sans-serif;color:#1C1917">
+<div style="max-width:880px;margin:0 auto;padding:48px 24px;display:flex;flex-direction:column;gap:24px">
+  <a href="Dashboard.dc.html" style="font-size:15px;font-weight:500">← Inicio</a>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <h1 style="margin:0;font-family:Literata,Georgia,serif;font-size:34px;font-weight:700">Simulacros</h1>
+    <p style="margin:0;font-size:16px;color:#57534E">10 exámenes reales · 2 hechos</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{examenes}}" as="e" hint-placeholder-count="6">
+      <a href="Examen.dc.html" style="background:#FFFFFF;border:1px solid #E7E1D6;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;color:#1C1917">
+        <span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px">
+          <b style="font-size:17px">{{e.titulo}}</b>
+          <span style="font-size:14px;color:#57534E">{{e.fecha}} · {{e.preguntas}} preguntas</span>
+        </span>
+        <sc-if value="{{e.hecho}}" hint-placeholder-val="{{false}}">
+          <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+            <span style="font-size:22px;font-weight:600;color:#A65A2A;font-variant-numeric:tabular-nums">{{e.nota}}</span>
+            <span style="font-size:12px;color:#57534E">{{e.detalle}}</span>
+          </span>
+        </sc-if>
+        <sc-if value="{{e.hecho}}" hint-placeholder-val="{{false}}"><span style="min-height:44px;display:flex;align-items:center;padding:0 18px;border-radius:10px;font-size:15px;font-weight:600;background:#FFFFFF;color:#1C1917;border:1px solid #D6CEC0">Repetir</span></sc-if>
+        <sc-if value="{{e.pendiente}}" hint-placeholder-val="{{true}}"><span style="min-height:44px;display:flex;align-items:center;padding:0 18px;border-radius:10px;font-size:15px;font-weight:600;background:#A65A2A;color:#FFFFFF">Empezar</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const xs = [
+      { titulo: 'OEP 2025 — Modelo A', fecha: '23/05/2026', preguntas: 105, hecho: true, nota: '7,4', detalle: '78 ✓ · 15 ✗ · 12 en blanco' },
+      { titulo: 'OEP 2025 — Modelo B', fecha: '23/05/2026', preguntas: 105, hecho: false },
+      { titulo: 'E.OEP 2025 — Modelo A', fecha: '2026', preguntas: 109, hecho: false },
+      { titulo: 'OEP 2023 — Modelo A', fecha: '14/12/2024', preguntas: 106, hecho: true, nota: '6,1', detalle: '67 ✓ · 21 ✗ · 18 en blanco' },
+      { titulo: 'OEP 2023 — Modelo B', fecha: '14/12/2024', preguntas: 106, hecho: false },
+      { titulo: 'E.OEP 2024 — Modelo A', fecha: '2024', preguntas: 109, hecho: false }
+    ];
+    return { examenes: xs.map(e => ({ ...e, pendiente: !e.hecho })) };
+  }
+}
+</script>
+</body>
+</html>

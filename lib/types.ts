@@ -1,3 +1,16 @@
+export type ArticuloTexto = {
+  num: number
+  titulo: string
+  capitulo: string | null
+  seccion: string | null
+  texto: string
+}
+
+export type Disposicion = {
+  nombre: string
+  texto: string
+}
+
 export type Opciones = Record<"A" | "B" | "C" | "D", string>
 
 export type Pregunta = {

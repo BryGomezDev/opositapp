@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Temario</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#57534E;text-decoration:none}a:hover{color:#2F5D8A}
+</style>
+</helmet>
+<div style="min-height:1060px;background:#F7F4EE;font-family:Inter,system-ui,sans-serif;color:#1C1917">
+<div style="max-width:960px;margin:0 auto;padding:48px 24px;display:flex;flex-direction:column;gap:24px">
+  <a href="Dashboard.dc.html" style="font-size:15px;font-weight:500">← Inicio</a>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 style="margin:0;font-family:Literata,Georgia,serif;font-size:34px;font-weight:700">Temario</h1>
+      <p style="margin:0;font-size:16px;color:#57534E">65 normas · 12 estudiadas</p>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#57534E">Buscar norma
+      <input type="search" placeholder="Ley 39/2015, Gobierno…" style="width:280px;min-height:44px;box-sizing:border-box;padding:0 14px;border-radius:10px;border:1px solid #D6CEC0;background:#FFFFFF;font:400 15px Inter,sans-serif;color:#1C1917">
+    </label>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+    <sc-for list="{{normas}}" as="n" hint-placeholder-count="9">
+      <a href="Norma.dc.html" style="background:#FFFFFF;border:1px solid #E7E1D6;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;min-height:120px;box-sizing:border-box;color:#1C1917">
+        <span style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;font-weight:600;color:#3F7A57">§ {{n.sec}}</span>
+          <sc-if value="{{n.done}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;font-weight:600;color:#1F6B42;background:#E3F1E8;padding:3px 9px;border-radius:99px">✓ Estudiada</span></sc-if>
+        </span>
+        <span style="font-size:15px;line-height:1.45;font-weight:500">{{n.title}}</span>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { normas: [
+      { sec: 2, title: 'Constitución Española', done: true },
+      { sec: 3, title: 'Ley Orgánica 2/1979, de 3 de octubre, del Tribunal Constitucional', done: true },
+      { sec: 4, title: 'Ley Orgánica 3/1981, de 6 de abril, del Defensor del Pueblo', done: false },
+      { sec: 5, title: 'Ley Orgánica 6/1985, de 1 de julio, del Poder Judicial', done: false },
+      { sec: 6, title: 'Ley 50/1997, de 27 de noviembre, del Gobierno', done: true },
+      { sec: 7, title: 'Ley 37/2007, de 16 de noviembre, sobre reutilización de la información del sector público', done: false },
+      { sec: 8, title: 'Ley 19/2013, de 9 de diciembre, de transparencia, acceso a la información pública y buen gobierno', done: false },
+      { sec: 9, title: 'Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público [Inclusión parcial]', done: false },
+      { sec: 10, title: 'Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local', done: false },
+      { sec: 11, title: 'Ley 2/2014, de 25 de marzo, de la Acción y del Servicio Exterior del Estado [Inclusión parcial]', done: false },
+      { sec: 12, title: 'Real Decreto 208/1996, de 9 de febrero, servicios de información administrativa y atención al ciudadano', done: false },
+      { sec: 13, title: 'Real Decreto 951/2005, de 29 de julio, marco general para la mejora de la calidad en la AGE', done: false }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

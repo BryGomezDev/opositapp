@@ -4,10 +4,8 @@ import type { Norma } from "@/lib/types"
 
 export default function TemarioPage() {
   return (
-    <main className="max-w-3xl mx-auto p-8">
-      <a href="/" className="text-sm text-gray-400 hover:text-gray-600 mb-6 inline-block">← Inicio</a>
-      <h1 className="text-2xl font-bold mb-2">Temario</h1>
-      <p className="text-gray-500 mb-8">{(normas as Norma[]).length} normas</p>
+    <main className="max-w-[960px] mx-auto px-6 py-12">
+      <a href="/" className="text-[15px] font-medium text-ink-soft hover:text-ink mb-6 inline-block">← Inicio</a>
       <NormaGrid normas={normas as Norma[]} />
     </main>
   )

@@ -15,37 +15,55 @@ export default function ProgressStats({ totalPreguntas, totalNormas, totalSimula
 
   useEffect(() => { setProgress(getProgress()) }, [])
 
-  if (!progress) return <div className="h-24 animate-pulse bg-gray-100 rounded-xl" />
+  if (!progress) return <div className="h-24 animate-pulse bg-line rounded-2xl" />
 
   const respondidas = Object.keys(progress.constitucion.respondidas).length
   const correctas = respondidas - progress.constitucion.falladas.length
   const pctConst = totalPreguntas > 0 ? Math.round((correctas / totalPreguntas) * 100) : 0
   const normasEstudiadas = progress.temario.estudiadas.length
+  const pctTemario = totalNormas > 0 ? Math.round((normasEstudiadas / totalNormas) * 100) : 0
   const simulacrosHechos = Object.keys(progress.simulacros.resultados).length
-  const notaMedia = simulacrosHechos > 0
-    ? Math.round(Object.values(progress.simulacros.resultados).reduce((s, r) => s + (r.aciertos / r.total) * 10, 0) / simulacrosHechos * 10) / 10
+  const pctSimulacros = totalSimulacros > 0 ? Math.round((simulacrosHechos / totalSimulacros) * 100) : 0
+  const mejorNota = simulacrosHechos > 0
+    ? Math.max(...Object.values(progress.simulacros.resultados).map(r => Math.round((r.aciertos / r.total) * 100) / 10))
     : null
 
   return (
-    <div className="grid grid-cols-3 gap-4">
-      <StatCard label="Constitución" value={`${pctConst}%`} sub={`${correctas}/${totalPreguntas} correctas`} color="blue" />
-      <StatCard label="Temario" value={`${normasEstudiadas}/${totalNormas}`} sub="normas estudiadas" color="green" />
-      <StatCard label="Simulacros" value={`${simulacrosHechos}/${totalSimulacros}`} sub={notaMedia ? `nota media ${notaMedia}` : "sin completar"} color="purple" />
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <StatCard
+        label="Constitución" labelColor="text-primary"
+        value={`${pctConst}%`}
+        barColor="bg-primary" barBg="bg-primary-soft" pct={pctConst}
+        sub={`${correctas} de ${totalPreguntas} correctas`}
+      />
+      <StatCard
+        label="Temario" labelColor="text-temario"
+        value={`${normasEstudiadas} / ${totalNormas}`}
+        barColor="bg-temario" barBg="bg-temario-soft" pct={pctTemario}
+        sub="normas estudiadas"
+      />
+      <StatCard
+        label="Simulacros" labelColor="text-simulacro"
+        value={`${simulacrosHechos} / ${totalSimulacros}`}
+        barColor="bg-simulacro" barBg="bg-simulacro-soft" pct={pctSimulacros}
+        sub={mejorNota !== null ? `mejor nota: ${mejorNota}` : "sin completar"}
+      />
     </div>
   )
 }
 
-function StatCard({ label, value, sub, color }: { label: string; value: string; sub: string; color: string }) {
-  const colors: Record<string, string> = {
-    blue: "bg-blue-50 border-blue-200 text-blue-700",
-    green: "bg-green-50 border-green-200 text-green-700",
-    purple: "bg-purple-50 border-purple-200 text-purple-700",
-  }
+function StatCard({ label, labelColor, value, sub, pct, barColor, barBg }: {
+  label: string; labelColor: string; value: string; sub: string
+  pct: number; barColor: string; barBg: string
+}) {
   return (
-    <div className={`rounded-xl border p-4 ${colors[color]}`}>
-      <div className="text-sm font-medium opacity-70">{label}</div>
-      <div className="text-3xl font-bold mt-1">{value}</div>
-      <div className="text-xs mt-1 opacity-70">{sub}</div>
+    <div className="bg-surface border border-line rounded-2xl p-5 flex flex-col gap-2.5">
+      <span className={`text-sm font-semibold ${labelColor}`}>{label}</span>
+      <span className="text-[34px] font-semibold leading-none tabular-nums text-ink">{value}</span>
+      <div className={`h-2 rounded-full ${barBg}`}>
+        <div className={`h-2 rounded-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-sm text-ink-soft">{sub}</span>
     </div>
   )
 }

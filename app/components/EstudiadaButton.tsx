@@ -24,12 +24,12 @@ export default function EstudiadaButton({ slug }: { slug: string }) {
 
   return (
     <button onClick={toggle}
-      className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+      className={`min-h-11 px-[18px] rounded-[10px] text-[15px] font-semibold transition-colors ${
         estudiada
-          ? "bg-green-100 text-green-700 hover:bg-green-200"
-          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+          ? "border border-line-strong bg-surface text-ink hover:border-line"
+          : "bg-temario text-white hover:opacity-90"
       }`}>
-      {estudiada ? "✓ Marcada como estudiada" : "Marcar como estudiada"}
+      {estudiada ? "✓ Estudiada — desmarcar" : "✓ Marcar como estudiada"}
     </button>
   )
 }
