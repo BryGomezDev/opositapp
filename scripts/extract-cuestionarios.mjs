@@ -17,7 +17,11 @@ function parseFolderName(name) {
   const fecha = raw.length === 8
     ? `${raw.slice(0,2)}/${raw.slice(2,4)}/${raw.slice(4)}`
     : raw
-  return { fecha, convocatoria }
+  // Create sortKey: convert DDMMYYYY to YYYYMMDD, pad bare YYYY to YYYY0000 for sorting
+  const sortKey = raw.length === 8
+    ? `${raw.slice(4)}${raw.slice(2,4)}${raw.slice(0,2)}`
+    : `${raw}0000`
+  return { fecha, convocatoria, sortKey }
 }
 
 function extractModel(filename) {
@@ -337,12 +341,21 @@ async function processCuestionario(folderPath, cFile, plantilla, meta, modelo, o
     convocatoria: meta.convocatoria,
     modelo,
     fecha: meta.fecha,
+    sortKey: meta.sortKey,
     preguntas,
   })
 }
 
-cuestionarios.sort((a, b) => b.fecha.localeCompare(a.fecha))
-fs.writeFileSync(OUT_PATH, JSON.stringify(cuestionarios, null, 2))
+// Sort chronologically (most recent first) using sortKey
+cuestionarios.sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+
+// Remove sortKey before writing (not needed in output)
+const output = cuestionarios.map(c => {
+  const { sortKey, ...rest } = c
+  return rest
+})
+
+fs.writeFileSync(OUT_PATH, JSON.stringify(output, null, 2))
 console.log(`\n✓ ${cuestionarios.length} cuestionarios → ${OUT_PATH}`)
 cuestionarios.forEach(c => console.log(`  ${c.id}: ${c.preguntas.length} preguntas`))
 
