@@ -127,3 +127,10 @@ export function updateProgress(updater: (p: Progress) => Progress): void {
 export function resetProgress(): void {
   saveProgress(structuredClone(DEFAULT))
 }
+
+// Limpia solo el slot anónimo (sin código) para que la vista quede vacía tras desvincular
+export function clearAnonymousSlot(): void {
+  if (typeof window === "undefined") return
+  localStorage.removeItem(KEY)
+  localStorage.removeItem(UPDATED_AT_KEY)
+}

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import {
   getSyncCode, getSyncName, setSyncCode, clearSyncCode,
-  getUpdatedAt, resetProgress,
+  getUpdatedAt, resetProgress, clearAnonymousSlot,
 } from "@/lib/progress"
 
 export default function SincronizarPage() {
@@ -44,7 +44,7 @@ export default function SincronizarPage() {
   }
 
   function handleDesvincular() {
-    resetProgress()
+    clearAnonymousSlot()
     clearSyncCode()
     location.reload()
   }
