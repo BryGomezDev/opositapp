@@ -12,7 +12,7 @@ const MODES = [
     href: "/constitucion",
     label: "Test de Constitución",
     desc: `${totalPreguntas} preguntas tipo test, en orden aleatorio`,
-    action: "Continuar →",
+    action: "Empezar →",
     color: "primary" as const,
     icon: (
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
