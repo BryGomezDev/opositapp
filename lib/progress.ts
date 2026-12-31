@@ -1,6 +1,6 @@
 "use client"
 
-import type { Progress } from "./types"
+import type { Progress, SimulacroEnCurso } from "./types"
 
 const KEY = "oposicion-progress"
 const UPDATED_AT_KEY = "oposicion-progress-updatedAt"
@@ -24,12 +24,37 @@ function updatedAtKey() {
 
 // ── localStorage helpers ──────────────────────────────────────────────────────
 
+function migrateProgress(p: Progress): Progress {
+  const sims = p.enCurso?.simulacros
+  if (!sims) return p
+  let changed = false
+  const next: Record<string, SimulacroEnCurso> = {}
+  for (const [id, raw] of Object.entries(sims)) {
+    const legacy = raw as Record<string, unknown>
+    if (legacy.modo === "practica" || legacy.modo === "examen") {
+      const modo = legacy.modo as "practica" | "examen"
+      next[id] = {
+        [modo]: {
+          idx: (legacy.idx as number) ?? 0,
+          respuestas: (legacy.respuestas as Record<number, null | string>) ?? {},
+          revisar: (legacy.revisar as number[]) ?? [],
+        },
+      }
+      changed = true
+    } else {
+      next[id] = raw as SimulacroEnCurso
+    }
+  }
+  if (!changed) return p
+  return { ...p, enCurso: { ...p.enCurso, simulacros: next } }
+}
+
 export function getProgress(): Progress {
   if (typeof window === "undefined") return structuredClone(DEFAULT)
   try {
     const raw = localStorage.getItem(progressKey())
     if (!raw) return structuredClone(DEFAULT)
-    return { ...structuredClone(DEFAULT), ...JSON.parse(raw) }
+    return migrateProgress({ ...structuredClone(DEFAULT), ...JSON.parse(raw) })
   } catch {
     return structuredClone(DEFAULT)
   }

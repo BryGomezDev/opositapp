@@ -61,11 +61,15 @@ export type SimulacroResultado = {
   total: number
 }
 
-export type SimulacroEnCurso = {
-  modo: "practica" | "examen"
+export type SimulacroModoEnCurso = {
   idx: number
   respuestas: Record<number, Letra | null>
   revisar: number[]
+}
+
+export type SimulacroEnCurso = {
+  practica?: SimulacroModoEnCurso
+  examen?: SimulacroModoEnCurso
 }
 
 export type Progress = {
@@ -78,6 +82,7 @@ export type Progress = {
   }
   simulacros: {
     resultados: Record<string, SimulacroResultado>
+    resultadosPractica?: Record<string, SimulacroResultado>
   }
   enCurso?: {
     constitucion?: { cola: string[]; idx: number; respuestas: Record<string, Letra> }

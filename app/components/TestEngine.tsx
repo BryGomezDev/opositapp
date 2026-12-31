@@ -50,10 +50,6 @@ export default function TestEngine({ preguntas, textos }: Props) {
       setIdx(0)
       setRespuestas({})
       setSelected(null)
-      updateProgress(prev => ({
-        ...prev,
-        enCurso: { ...prev.enCurso, constitucion: { cola: shuffled.map(q => q.id), idx: 0, respuestas: {} } },
-      }))
       setLoaded(true)
     })
   }, [preguntas])
