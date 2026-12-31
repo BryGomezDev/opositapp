@@ -1,29 +1,68 @@
 "use client"
 
-import { Fragment, useState } from "react"
-import { updateProgress } from "@/lib/progress"
-import type { Cuestionario } from "@/lib/types"
+import { Fragment, useState, useEffect } from "react"
+import { updateProgress, getProgress } from "@/lib/progress"
+import type { Cuestionario, Letra } from "@/lib/types"
 
 type Props = { cuestionario: Cuestionario }
 type Filter = "all" | "wrong-blank" | "wrong"
 
 export default function SimulacroPractice({ cuestionario }: Props) {
+  const [loaded, setLoaded] = useState(false)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [revisar, setRevisar] = useState<Set<number>>(new Set())
   const [submitted, setSubmitted] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  useEffect(() => {
+    const enc = getProgress().enCurso?.simulacros?.[cuestionario.id]
+    if (enc && enc.modo === "examen") {
+      const restored: Record<number, string> = {}
+      for (const [k, v] of Object.entries(enc.respuestas)) {
+        if (v !== null) restored[Number(k)] = v
+      }
+      setAnswers(restored)
+      setRevisar(new Set(enc.revisar))
+    }
+    setLoaded(true)
+  }, [cuestionario.id])
+
+  const saveEnCurso = (nextAnswers: Record<number, string>, nextRevisar: Set<number>) => {
+    updateProgress(p => ({
+      ...p,
+      enCurso: {
+        ...p.enCurso,
+        simulacros: {
+          ...p.enCurso?.simulacros,
+          [cuestionario.id]: {
+            modo: "examen" as const,
+            idx: 0,
+            respuestas: nextAnswers as Record<number, Letra>,
+            revisar: Array.from(nextRevisar),
+          },
+        },
+      },
+    }))
+  }
+
   const toggleAnswer = (num: number, opt: string) => {
     if (submitted) return
-    setAnswers(a => a[num] === opt ? (({ [num]: _, ...rest }) => rest)(a) : { ...a, [num]: opt })
+    let next: Record<number, string>
+    if (answers[num] === opt) {
+      next = { ...answers }
+      delete next[num]
+    } else {
+      next = { ...answers, [num]: opt }
+    }
+    setAnswers(next)
+    saveEnCurso(next, revisar)
   }
 
   const toggleRevisar = (num: number) => {
-    setRevisar(r => {
-      const next = new Set(r)
-      next.has(num) ? next.delete(num) : next.add(num)
-      return next
-    })
+    const next = new Set(revisar)
+    if (next.has(num)) next.delete(num); else next.add(num)
+    setRevisar(next)
+    saveEnCurso(answers, next)
   }
 
   const handleSubmit = () => {
@@ -36,20 +75,26 @@ export default function SimulacroPractice({ cuestionario }: Props) {
     setConfirmOpen(false)
     setSubmitted(true)
     const aciertos = cuestionario.preguntas.filter(q => answers[q.num] === q.correcta).length
-    updateProgress(p => ({
-      ...p,
-      simulacros: {
-        resultados: {
-          ...p.simulacros.resultados,
-          [cuestionario.id]: {
-            fecha: new Date().toISOString().slice(0, 10),
-            aciertos,
-            total: cuestionario.preguntas.length,
+    updateProgress(p => {
+      const restSims = Object.fromEntries(Object.entries(p.enCurso?.simulacros ?? {}).filter(([k]) => k !== cuestionario.id))
+      return {
+        ...p,
+        simulacros: {
+          resultados: {
+            ...p.simulacros.resultados,
+            [cuestionario.id]: {
+              fecha: new Date().toISOString().slice(0, 10),
+              aciertos,
+              total: cuestionario.preguntas.length,
+            },
           },
         },
-      },
-    }))
+        enCurso: { ...p.enCurso, simulacros: restSims },
+      }
+    })
   }
+
+  if (!loaded) return <div className="h-24 animate-pulse bg-line rounded-2xl m-6" />
 
   if (submitted) {
     return <ResultView cuestionario={cuestionario} answers={answers} />
@@ -72,10 +117,13 @@ export default function SimulacroPractice({ cuestionario }: Props) {
         <div className="max-w-[1120px] mx-auto px-6 py-3 flex items-center gap-4 flex-wrap">
           <a href="/simulacros" className="text-[15px] font-medium text-ink-soft hover:text-ink shrink-0">← Simulacros</a>
           <div className="flex-1 min-w-[220px] flex flex-col gap-1.5">
-            <span className="text-[14px] text-ink-soft tabular-nums">
-              <b className="text-ink">{answered}</b> de {total} respondidas
-              {toRevisar > 0 && <> · <b className="text-memo">{toRevisar}</b> a revisar</>}
-            </span>
+            <div className="flex justify-between tabular-nums">
+              <span className="text-[14px] text-ink-soft">
+                <b className="text-ink">{answered}</b> de {total} respondidas
+                {toRevisar > 0 && <> · <b className="text-memo">{toRevisar}</b> a revisar</>}
+              </span>
+              <span className="text-xs text-ink-faint">Tu avance se guarda solo</span>
+            </div>
             <div className="h-1.5 rounded-full bg-line">
               <div className="h-1.5 rounded-full bg-simulacro transition-all" style={{ width: `${pct}%` }} />
             </div>
@@ -319,7 +367,7 @@ function ResultView({ cuestionario, answers }: { cuestionario: Cuestionario; ans
         </a>
         <a href={`/simulacros/${cuestionario.id}`}
           className="min-h-12 flex items-center px-[22px] rounded-xl bg-simulacro text-white text-[15px] font-semibold hover:opacity-90 transition-opacity">
-          Repetir solo las falladas
+          Repetir simulacro
         </a>
       </div>
     </div>

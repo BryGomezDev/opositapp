@@ -20,6 +20,7 @@ export default function ProgressStats({ totalPreguntas, totalNormas, totalSimula
   const respondidas = Object.keys(progress.constitucion.respondidas).length
   const correctas = respondidas - progress.constitucion.falladas.length
   const pctConst = totalPreguntas > 0 ? Math.round((correctas / totalPreguntas) * 100) : 0
+  const encConst = progress.enCurso?.constitucion
   const normasEstudiadas = progress.temario.estudiadas.length
   const pctTemario = totalNormas > 0 ? Math.round((normasEstudiadas / totalNormas) * 100) : 0
   const simulacrosHechos = Object.keys(progress.simulacros.resultados).length
@@ -34,7 +35,9 @@ export default function ProgressStats({ totalPreguntas, totalNormas, totalSimula
         label="Constitución" labelColor="text-primary"
         value={`${pctConst}%`}
         barColor="bg-primary" barBg="bg-primary-soft" pct={pctConst}
-        sub={`${correctas} de ${totalPreguntas} correctas`}
+        sub={encConst && encConst.cola.length > 0
+          ? `En la preg. ${encConst.idx + 1} de ${encConst.cola.length}`
+          : `${correctas} de ${totalPreguntas} correctas`}
       />
       <StatCard
         label="Temario" labelColor="text-temario"

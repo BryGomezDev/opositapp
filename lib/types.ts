@@ -53,15 +53,24 @@ export type Cuestionario = {
   preguntas: PreguntaExamen[]
 }
 
+export type Letra = "A" | "B" | "C" | "D"
+
 export type SimulacroResultado = {
   fecha: string
   aciertos: number
   total: number
 }
 
+export type SimulacroEnCurso = {
+  modo: "practica" | "examen"
+  idx: number
+  respuestas: Record<number, Letra | null>
+  revisar: number[]
+}
+
 export type Progress = {
   constitucion: {
-    respondidas: Record<string, "A" | "B" | "C" | "D">
+    respondidas: Record<string, Letra>
     falladas: string[]
   }
   temario: {
@@ -69,5 +78,9 @@ export type Progress = {
   }
   simulacros: {
     resultados: Record<string, SimulacroResultado>
+  }
+  enCurso?: {
+    constitucion?: { cola: string[]; idx: number; respuestas: Record<string, Letra> }
+    simulacros?: Record<string, SimulacroEnCurso>
   }
 }

@@ -4,8 +4,6 @@ import { useEffect } from "react"
 import { getSyncCode, getProgress, getUpdatedAt, writeLocalProgress } from "@/lib/progress"
 import type { Progress } from "@/lib/types"
 
-const RELOAD_FLAG = "oposicion-sync-reloaded"
-
 export default function SyncInit() {
   useEffect(() => {
     const code = getSyncCode()
@@ -27,11 +25,8 @@ export default function SyncInit() {
         })
       } else if (data.updatedAt > localUpdatedAt) {
         writeLocalProgress(data.progress, data.updatedAt)
-        if (!sessionStorage.getItem(RELOAD_FLAG)) {
-          sessionStorage.setItem(RELOAD_FLAG, "1")
-          location.reload()
-        }
-      } else {
+        location.reload()
+      } else if (data.updatedAt < localUpdatedAt) {
         const p = getProgress()
         await fetch("/api/progress", {
           method: "PUT",
@@ -39,9 +34,14 @@ export default function SyncInit() {
           body: JSON.stringify({ updatedAt: localUpdatedAt, progress: p }),
         })
       }
+      // iguales: sin acción
     }
 
     sync().catch(() => {})
+
+    const onVisible = () => { if (document.visibilityState === "visible") sync().catch(() => {}) }
+    document.addEventListener("visibilitychange", onVisible)
+    return () => document.removeEventListener("visibilitychange", onVisible)
   }, [])
 
   return null
