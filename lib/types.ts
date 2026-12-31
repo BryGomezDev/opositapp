@@ -41,6 +41,7 @@ export type PreguntaExamen = {
   pregunta: string
   opciones: Opciones
   correcta: "A" | "B" | "C" | "D"
+  supuesto?: "I" | "II"
 }
 
 export type Cuestionario = {
@@ -48,6 +49,7 @@ export type Cuestionario = {
   convocatoria: string
   modelo: "A" | "B"
   fecha: string
+  supuestos: Record<"I" | "II", string>
   preguntas: PreguntaExamen[]
 }
 

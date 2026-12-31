@@ -2,6 +2,7 @@ import pdf from 'pdf-parse/lib/pdf-parse.js'
 import fs from 'fs'
 import path from 'path'
 import assert from 'assert'
+import { createHash } from 'crypto'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -109,6 +110,15 @@ function splitSections(text) {
   return { primeraParte, supuestoI, supuestoII }
 }
 
+/** Enunciado del caso práctico: lo que hay entre "SUPUESTO I/II" y la pregunta 1. */
+function extractContexto(section) {
+  const end = section.search(/\n\s*1\.\s/)
+  if (end < 0) return ''
+  return section.slice(0, end)
+    .replace(/^SUPUESTO II?\s*\n/, '')
+    .split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
+}
+
 /**
  * Remove "Preguntas de reserva" block from end of a section.
  * Reserve questions are always at the end of each section.
@@ -151,11 +161,15 @@ function parseQuestionsFromSection(text) {
 
     if (optStarts.length < 4) continue
 
-    // Keep only first occurrence of each letter
-    const seen = new Set()
+    // Opciones en orden a→b→c→d, empezando en la última "a)": así una cita como
+    // "artículo 49.\nc) del texto refundido" dentro del enunciado no se toma por opción
     const uniqueOpts = []
-    for (const o of optStarts) {
-      if (!seen.has(o.letter)) { seen.add(o.letter); uniqueOpts.push(o) }
+    let from = optStarts.findLastIndex(o => o.letter === 'A')
+    for (const letter of 'ABCD') {
+      const i = optStarts.findIndex((o, k) => k >= from && o.letter === letter)
+      if (from < 0 || i < 0) break
+      uniqueOpts.push(optStarts[i])
+      from = i + 1
     }
     if (uniqueOpts.length !== 4) continue
 
@@ -198,7 +212,11 @@ function parseAnswerKey(text) {
     const trimmed = line.trim()
 
     // Detect section changes
-    if (/primera parte/i.test(trimmed) || /^primera parte/i.test(trimmed)) {
+    if (/^(preguntas de )?reserva/i.test(trimmed)) {
+      currentSection = null
+      continue
+    }
+    if (/primera parte/i.test(trimmed)) {
       currentSection = 'primera'
       continue
     }
@@ -210,8 +228,7 @@ function parseAnswerKey(text) {
       currentSection = 'supuestoI'
       continue
     }
-    // Skip reserve questions header
-    if (/preguntas de reserva/i.test(trimmed)) continue
+    if (!currentSection) continue
 
     // Match "N. letter" or "N. ANULADA" or "N. letter Modificada"
     const m = trimmed.match(/^(\d+)\.\s+([ABCDabcd])\b/)
@@ -246,7 +263,7 @@ function parseAnswerKey(text) {
 function mergeQuestions(parsedSections, answerKey) {
   const preguntas = []
 
-  const addSection = (questions, answers, offset) => {
+  const addSection = (questions, answers, offset, supuesto) => {
     for (const q of questions) {
       const correcta = answers[q.num]
       if (!correcta || correcta === 'ANULADA') continue
@@ -255,18 +272,21 @@ function mergeQuestions(parsedSections, answerKey) {
         pregunta: q.pregunta,
         opciones: q.opciones,
         correcta,
+        ...(supuesto && { supuesto }),
       })
     }
   }
 
   addSection(parsedSections.primeraParte, answerKey.primera, 0)
-  addSection(parsedSections.supuestoI, answerKey.supuestoI, 70)
-  addSection(parsedSections.supuestoII, answerKey.supuestoII, 90)
+  addSection(parsedSections.supuestoI, answerKey.supuestoI, 70, 'I')
+  addSection(parsedSections.supuestoII, answerKey.supuestoII, 90, 'II')
 
   return preguntas
 }
 
 const cuestionarios = []
+// La misma plantilla en dos exámenes distintos = uno de los dos está mal corregido
+const plantillasVistas = new Map()
 const folders = fs.readdirSync(CUESTIONARIOS_DIR).filter(f =>
   !SKIP_FOLDERS.includes(f) &&
   fs.statSync(path.join(CUESTIONARIOS_DIR, f)).isDirectory()
@@ -313,6 +333,10 @@ async function processCuestionario(folderPath, cFile, plantilla, meta, modelo, o
   const qText = cleanExamText((await pdf(fs.readFileSync(path.join(folderPath, cFile)))).text)
   const pText = (await pdf(fs.readFileSync(path.join(folderPath, plantilla)))).text
 
+  const hash = createHash('sha256').update(fs.readFileSync(path.join(folderPath, plantilla))).digest('hex')
+  assert(!plantillasVistas.has(hash), `Plantilla repetida: ${folderPath} usa la misma que ${plantillasVistas.get(hash)}`)
+  plantillasVistas.set(hash, folderPath)
+
   const { primeraParte, supuestoI, supuestoII } = splitSections(qText)
 
   const ppClean = stripReserva(primeraParte)
@@ -342,6 +366,7 @@ async function processCuestionario(folderPath, cFile, plantilla, meta, modelo, o
     modelo,
     fecha: meta.fecha,
     sortKey: meta.sortKey,
+    supuestos: { I: extractContexto(sIClean), II: extractContexto(sIIClean) },
     preguntas,
   })
 }
@@ -360,4 +385,17 @@ console.log(`\n✓ ${cuestionarios.length} cuestionarios → ${OUT_PATH}`)
 cuestionarios.forEach(c => console.log(`  ${c.id}: ${c.preguntas.length} preguntas`))
 
 assert(cuestionarios.length >= 10, `Expected >=10 cuestionarios, got ${cuestionarios.length}`)
+
+// Una pregunta repetida (Modelo A/B) debe tener la misma respuesta correcta en ambos
+const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+const vistas = new Map()
+for (const c of output) {
+  assert(c.supuestos.I && c.supuestos.II, `${c.id}: falta el enunciado de un supuesto`)
+  for (const q of c.preguntas) {
+    const k = norm(q.pregunta) + '|' + Object.values(q.opciones).map(norm).sort().join('|')
+    const r = norm(q.opciones[q.correcta])
+    assert(!vistas.has(k) || vistas.get(k).r === r, `Respuesta distinta: ${c.id} nº ${q.num} y ${vistas.get(k)?.id}`)
+    vistas.set(k, { r, id: `${c.id} nº ${q.num}` })
+  }
+}
 console.log('✓ Self-check passed')

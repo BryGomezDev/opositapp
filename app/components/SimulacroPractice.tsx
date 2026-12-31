@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { updateProgress } from "@/lib/progress"
 import type { Cuestionario } from "@/lib/types"
 
@@ -60,6 +60,11 @@ export default function SimulacroPractice({ cuestionario }: Props) {
   const toRevisar = revisar.size
   const pct = Math.round((answered / total) * 100)
 
+  const firstOfSupuesto = new Map<"I" | "II", number>()
+  for (const q of cuestionario.preguntas) {
+    if (q.supuesto && !firstOfSupuesto.has(q.supuesto)) firstOfSupuesto.set(q.supuesto, q.num)
+  }
+
   return (
     <>
       {/* Full-width sticky bar */}
@@ -91,8 +96,21 @@ export default function SimulacroPractice({ cuestionario }: Props) {
             <span className="text-[15px] text-ink-soft">{cuestionario.fecha} · {total} preguntas · la corrección aparece al entregar</span>
           </div>
 
-          {cuestionario.preguntas.map(q => (
-            <div key={q.num} id={`p-${q.num}`}
+          {cuestionario.preguntas.map(q => {
+            const isFirst = q.supuesto && firstOfSupuesto.get(q.supuesto) === q.num
+            return (
+            <Fragment key={q.num}>
+            {isFirst && (
+              <details id={`p-${q.num}`} className="bg-surface border border-line rounded-[18px] p-5 scroll-mt-[90px]" open>
+                <summary className="text-[14px] font-semibold text-simulacro cursor-pointer select-none">
+                  Caso práctico {q.supuesto}
+                </summary>
+                <p className="mt-3 text-[15px] leading-[1.6] text-ink whitespace-pre-line">
+                  {cuestionario.supuestos[q.supuesto!]}
+                </p>
+              </details>
+            )}
+            <div id={isFirst ? undefined : `p-${q.num}`}
               className={`bg-surface border rounded-[18px] p-6 flex flex-col gap-3.5 ${revisar.has(q.num) ? "border-[#C99A2E]" : "border-line"}`}>
               <div className="flex justify-between items-center gap-3">
                 <span className="text-[14px] font-semibold text-simulacro">Pregunta {q.num}</span>
@@ -123,7 +141,9 @@ export default function SimulacroPractice({ cuestionario }: Props) {
                 ))}
               </div>
             </div>
-          ))}
+            </Fragment>
+            )
+          })}
 
           <div className="flex justify-end mt-3">
             <button onClick={handleSubmit}
